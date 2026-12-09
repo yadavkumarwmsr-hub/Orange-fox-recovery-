@@ -62,7 +62,7 @@ jobs:
       - name: Compile OrangeFox Recovery
         run: |
           cd ~/fox
-          export WITH_TIDY=false
+          find system/ external/ -name "Android.bp" -exec sed -i 's/tidy: true/tidy: false/g' {} + 2>/dev/null || true
           set +e
           source device/oppo/CPH1937/vendorsetup.sh
           source build/envsetup.sh
@@ -73,7 +73,7 @@ jobs:
             echo "lunch failed with code $LUNCH_RC"
             exit "$LUNCH_RC"
           fi
-          mka adbd recoveryimage -j2
+          mka adbd recoveryimage -j3
 
       - name: Collect build outputs
         run: |
