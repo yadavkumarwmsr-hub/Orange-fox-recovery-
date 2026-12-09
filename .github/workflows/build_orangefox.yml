@@ -57,9 +57,16 @@ jobs:
       - name: Compile OrangeFox Recovery
         run: |
           cd ~/fox
+          set +e
           source device/oppo/CPH1937/vendorsetup.sh
           source build/envsetup.sh
           lunch twrp_CPH1937-eng
+          LUNCH_RC=$?
+          set -e
+          if [ "$LUNCH_RC" -ne 0 ]; then
+            echo "lunch failed with code $LUNCH_RC"
+            exit "$LUNCH_RC"
+          fi
           mka adbd recoveryimage -j$(nproc --all)
 
       - name: Collect build outputs
