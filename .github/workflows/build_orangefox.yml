@@ -25,24 +25,28 @@ jobs:
       - name: Checkout device tree
         uses: actions/checkout@v4
 
-      - name: Install build dependencies
+      - name: Install build dependencies and repo
         run: |
           sudo apt-get update
           sudo apt-get install -y \
-            bc bison build-essential ccache cpio curl flex g++-multilib gcc-multilib \
+            aria2 bc bison build-essential ccache cpio curl flex g++-multilib gcc-multilib \
             git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev \
             liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 \
-            libxml2-utils lzop pngcrush python3 python3-pip rsync schedtool \
-            squashfs-tools xsltproc zip zlib1g-dev
+            libxml2-utils lz4 lzop pngcrush python-is-python3 python3 python3-pip rsync \
+            schedtool squashfs-tools xsltproc zip zlib1g-dev zstd
+          sudo curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo -o /usr/local/bin/repo
+          sudo chmod a+rx /usr/local/bin/repo
 
       - name: Sync OrangeFox sources
         run: |
           git config --global user.name "OrangeFox Builder"
           git config --global user.email "builder@localhost"
+          git config --global color.ui false
           mkdir -p ~/ofox_sync ~/fox
           cd ~/ofox_sync
           git clone https://gitlab.com/OrangeFox/sync.git
           cd sync
+          set +o pipefail
           yes | ./orangefox_sync.sh --branch "${{ inputs.fox_branch }}" --path ~/fox
 
       - name: Copy CPH1937 device tree
