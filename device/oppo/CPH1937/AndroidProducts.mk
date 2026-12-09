@@ -1,0 +1,5 @@
+PRODUCT_MAKEFILES := \
+    $(LOCAL_DIR)/twrp_CPH1937.mk
+
+COMMON_LUNCH_CHOICES := \
+    twrp_CPH1937-eng

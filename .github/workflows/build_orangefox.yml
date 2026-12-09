@@ -1,0 +1,74 @@
+name: Build OrangeFox CPH1937
+
+on:
+  workflow_dispatch:
+    inputs:
+      fox_branch:
+        description: "OrangeFox branch (12.1 recommended; 11.0 fallback)"
+        required: true
+        default: "12.1"
+        type: choice
+        options:
+          - "12.1"
+          - "11.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo apt-get clean
+          df -h
+
+      - name: Checkout device tree
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            bc bison build-essential ccache cpio curl flex g++-multilib gcc-multilib \
+            git gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev \
+            liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 \
+            libxml2-utils lzop pngcrush python3 python3-pip rsync schedtool \
+            squashfs-tools xsltproc zip zlib1g-dev
+
+      - name: Sync OrangeFox sources
+        run: |
+          git config --global user.name "OrangeFox Builder"
+          git config --global user.email "builder@localhost"
+          mkdir -p ~/ofox_sync ~/fox
+          cd ~/ofox_sync
+          git clone https://gitlab.com/OrangeFox/sync.git
+          cd sync
+          yes | ./orangefox_sync.sh --branch "${{ inputs.fox_branch }}" --path ~/fox
+
+      - name: Copy CPH1937 device tree
+        run: |
+          mkdir -p ~/fox/device/oppo
+          cp -r device/oppo/CPH1937 ~/fox/device/oppo/CPH1937
+
+      - name: Compile OrangeFox Recovery
+        run: |
+          cd ~/fox
+          source device/oppo/CPH1937/vendorsetup.sh
+          source build/envsetup.sh
+          lunch twrp_CPH1937-eng
+          mka adbd recoveryimage -j$(nproc --all)
+
+      - name: Collect build outputs
+        run: |
+          mkdir -p release_out
+          OUT_DIR=~/fox/out/target/product/CPH1937
+          cp -v "$OUT_DIR"/OrangeFox-*.zip release_out/ || true
+          cp -v "$OUT_DIR"/OrangeFox-*.img release_out/ || true
+          cp -v "$OUT_DIR"/recovery.img release_out/ || true
+          ls -lh release_out/
+
+      - name: Upload OrangeFox artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeFox-CPH1937
+          path: release_out/*
